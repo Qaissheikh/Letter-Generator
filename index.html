@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Atlantic Letter</title>
+<style>
+body { 
+  font-family: Arial, sans-serif; 
+  background: #f0f0f0; 
+  margin: 0; 
+  padding: 20px; 
+}
+.input-form { 
+  background: white; 
+  padding: 20px; 
+  border-radius: 10px; 
+  max-width: 700px; 
+  margin: auto; 
+}
+label { display: block; margin-top: 10px; font-weight: bold; }
+input, select, textarea { 
+  width: 100%; 
+  padding: 8px; 
+  margin-top: 4px; 
+  border: 1px solid #ccc; 
+  border-radius: 4px; 
+}
+button { 
+  margin-top: 15px; 
+  padding: 10px 15px; 
+  background: #007bff; 
+  color: white; 
+  border: none; 
+  cursor: pointer; 
+  border-radius: 6px; 
+}
+
+/* Letter container */
+.letter { 
+  width: 210mm; 
+  height: 297mm; 
+  background: white; 
+  margin: 20px auto; 
+  box-shadow: 0 0 5px rgba(0,0,0,0.3); 
+  position: relative; 
+  padding: 120px 40px 120px 40px; 
+  box-sizing: border-box; 
+  display: flex; 
+  flex-direction: column; 
+  justify-content: space-between; 
+}
+
+/* Header */
+.letter-head { 
+  position: absolute; 
+  top: 30px; 
+  left: 40px; 
+  right: 40px; 
+}
+.letter-head img { 
+  width: 100%; 
+  max-height: 80px; 
+  object-fit: contain; 
+}
+
+/* Footer (image only now) */
+.letter-footer { 
+  position: absolute; 
+  bottom: 30px; 
+  left: 40px; 
+  right: 40px; 
+  text-align: center; 
+}
+.letter-footer img { 
+  width: 100%; 
+  height: auto; 
+  object-fit: contain; 
+}
+
+/* Letter body */
+.letter-body { flex: 1; overflow: hidden; }
+
+/* Stamp size fix */
+.stamp {
+  width: 120px;       /* Normal stamp size for a document */
+  height: auto;
+  margin-top: 20px;
+  margin-left: 50px;
+}
+
+/* Page setup */
+@page { size: A4; margin: 0; }
+
+@media print {
+  body { margin: 0 !important; padding: 0 !important; background: white !important; }
+  body * { visibility: hidden; }
+  .letter, .letter * { visibility: visible; }
+  .letter { 
+    position: absolute; 
+    top: 0; 
+    left: 0; 
+    margin: 0 !important; 
+    width: 210mm !important; 
+    height: 297mm !important; 
+    box-shadow: none !important; 
+    padding: 120px 40px 120px 40px !important; 
+    display: flex; 
+    flex-direction: column; 
+    justify-content: space-between; 
+    page-break-after: always; 
+  }
+}
+</style>
+</head>
+<body>
+
+<div class="input-form">
+  <label>Letter Type</label>
+  <select id="letterType" onchange="showExtraFields()">
+    <option value="increment">Increment</option>
+    <option value="confirmation">Confirmation</option>
+    <option value="warning">Warning</option>
+    <option value="termination">Termination</option>
+  </select>
+
+  <label>Employee Name</label>
+  <input type="text" id="empName">
+
+  <label>Employee ID</label>
+  <input type="text" id="empId">
+
+  <label>Department</label>
+  <input type="text" id="dept">
+
+  <label>Designation</label>
+  <input type="text" id="designation">
+
+  <label>Reference Code</label>
+  <input type="text" id="refCode" placeholder="AC/HR/001/2025">
+
+  <!-- Extra fields for letter types -->
+  <div id="warningFields" style="display:none;">
+    <label>Reason / Behaviour Issue</label>
+    <textarea id="warningReason"></textarea>
+    <label>Penalty Amount (OMR)</label>
+    <input type="text" id="penalty">
+  </div>
+
+  <div id="terminationFields" style="display:none;">
+    <label>Termination Reason</label>
+    <textarea id="terminationReason"></textarea>
+  </div>
+
+  <div id="incrementFields">
+    <label>Increment Amount (OMR)</label>
+    <input type="text" id="incrementAmount">
+  </div>
+
+  <button onclick="generateLetter()">Generate Letter</button>
+  <button onclick="window.print()">Print / Save as PDF</button>
+</div>
+
+<div class="letter" id="letter">
+  <!-- Header -->
+  <div class="letter-head">
+    <img src="header.png" alt="Atlantic Header">
+  </div>
+
+  <!-- Letter content -->
+  <div class="letter-body">
+    <p>Ref: <span id="refDisplay"></span></p>
+    <p>Date: <span id="date"></span></p>
+
+    <p>To,<br>
+    <b><span id="nameDisplay"></span></b><br>
+    Employee ID: <span id="idDisplay"></span><br>
+    Department: <span id="deptDisplay"></span><br>
+    Designation: <span id="desigDisplay"></span></p>
+
+    <div id="letterBody"></div>
+
+    <br><br>
+    <p>Best regards,</p>
+    <p><b>Younis Al Zadjali</b><br>HR & Admin Department<br>Atlantic Construction LLC</p>
+    <img src="stamp.png" class="stamp" alt="Company Stamp">
+  </div>
+
+  <!-- Footer image -->
+  <div class="letter-footer">
+    <img src="footer.png" alt="Atlantic Footer">
+  </div>
+</div>
+
+<script>
+function showExtraFields(){
+  const type = document.getElementById('letterType').value;
+  document.getElementById('warningFields').style.display = (type==='warning') ? 'block' : 'none';
+  document.getElementById('terminationFields').style.display = (type==='termination') ? 'block' : 'none';
+  document.getElementById('incrementFields').style.display = (type==='increment') ? 'block' : 'none';
+}
+
+function generateLetter() {
+  const name = document.getElementById('empName').value;
+  const id = document.getElementById('empId').value;
+  const dept = document.getElementById('dept').value;
+  const desig = document.getElementById('designation').value;
+  const ref = document.getElementById('refCode').value || "AC/HR/000/2025";
+  const type = document.getElementById('letterType').value;
+
+  document.getElementById('nameDisplay').innerText = name;
+  document.getElementById('idDisplay').innerText = id;
+  document.getElementById('deptDisplay').innerText = dept;
+  document.getElementById('desigDisplay').innerText = desig;
+  document.getElementById('refDisplay').innerText = ref;
+  document.getElementById('date').innerText = new Date().toLocaleDateString();
+
+  let bodyHTML = '';
+  if(type === 'increment'){
+    const amt = document.getElementById('incrementAmount').value;
+    bodyHTML = `<p>Dear ${name},</p>
+      <p>We are pleased to inform you that your salary has been increased by <b>OMR ${amt}</b>, effective immediately. We appreciate your dedication and contributions to Atlantic Construction LLC.</p>`;
+  }
+  if(type === 'confirmation'){
+    bodyHTML = `<p>Dear ${name},</p>
+      <p>We are pleased to confirm your employment with Atlantic Construction LLC. Your performance during the probation period has been satisfactory, and we look forward to your continued contributions.</p>`;
+  }
+  if(type === 'warning'){
+    const reason = document.getElementById('warningReason').value;
+    const penalty = document.getElementById('penalty').value;
+    bodyHTML = `<p>Dear ${name},</p>
+      <p>This letter serves as an official warning regarding the following issue:</p>
+      <p><b>${reason}</b></p>
+      <p>A penalty of <b>OMR ${penalty}</b> will be imposed due to this behavior. You are advised to correct this issue immediately to avoid further action.</p>`;
+  }
+  if(type === 'termination'){
+    const reason = document.getElementById('terminationReason').value;
+    bodyHTML = `<p>Dear ${name},</p>
+      <p>We regret to inform you that your employment with Atlantic Construction LLC is hereby terminated due to the following reason:</p>
+      <p><b>${reason}</b></p>
+      <p>You are requested to return all company property and complete the clearance process immediately.</p>`;
+  }
+
+  document.getElementById('letterBody').innerHTML = bodyHTML;
+}
+</script>
+
+</body>
+</html>
